@@ -532,7 +532,6 @@ static PyObject *runtime_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
 		JS_FreeValue(self->context, fct_cls);
 		JS_SetClassProto(self->context, js_python_function_class_id, fct_proto);
 		JS_FreeValue(self->context, global);
-		self->has_std_helpers = 0;
 		self->has_time_limit = 0;
 		self->time_limit = 0;
 		self->thread_state = NULL;
