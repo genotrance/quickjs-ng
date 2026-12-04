@@ -210,6 +210,8 @@ static int python_to_quickjs_possible(RuntimeData *runtime_data, PyObject *item)
 	}
 }
 
+static JSValueConst python_tuple_to_quickjs(RuntimeData* runtime_data, PyObject* tuple);
+
 // Converts item to QuickJS.
 //
 // If the Python object is not possible to convert to JS, undefined will be returned. This fallback
@@ -246,6 +248,30 @@ static JSValueConst python_to_quickjs(RuntimeData *runtime_data, PyObject *item)
 		return JS_UNDEFINED;
 	}
 }
+
+static JSValueConst python_tuple_to_quickjs(RuntimeData* runtime_data, PyObject* tuple){
+	if (!PyTuple_CheckExact(tuple)){
+		return JS_UNDEFINED;
+	}
+	Py_ssize_t size = PyTuple_Size(tuple);
+	JSValue* values = js_malloc(runtime_data->context, sizeof(JSValue) * ((size_t)size));
+	if (values == NULL){
+		return JS_UNDEFINED;
+	}
+	for (Py_ssize_t i = 0; i < size; i++){
+		JSValue ret;
+		PyObject* obj = PyTuple_GetItem(tuple, i);
+		ret = python_to_quickjs(runtime_data, obj);
+		if (JS_IsUndefined(ret)){
+			// Treat as failure
+			js_free(runtime_data->context, values);
+			return JS_UNDEFINED;
+		}
+		values[i] = ret;
+	}
+	return JS_NewArrayFrom(runtime_data->context, size, values);
+}
+
 
 // _quickjs.Object.__call__
 static PyObject *object_call(ObjectData *self, PyObject *args, PyObject *kwds) {
@@ -626,6 +652,21 @@ static PyObject *runtime_set(RuntimeData *self, PyObject *args) {
 	}
 }
 
+// _quickjs.Context.set_script_arguments
+//
+// passes along script arguments to QuickJS
+static PyObject* runtime_set_script_arguments(RuntimeData* self, PyObject* args){
+	JSValue global = JS_GetGlobalObject(self->context);
+	int ret = 0;
+	ret = JS_SetPropertyStr(self->context, global, "scriptArgs", python_tuple_to_quickjs(self, args));
+	if (ret != 1) {
+		PyErr_SetString(PyExc_TypeError, "Failed setting the variable.");
+		return NULL;
+	}
+	Py_RETURN_NONE;
+}
+
+
 // _quickjs.Context.set_memory_limit
 //
 // Sets the memory limit of the context.
@@ -897,6 +938,11 @@ static PyMethodDef runtime_methods[] = {
     {"memory", (PyCFunction)runtime_memory, METH_NOARGS, "Returns the memory usage as a dict."},
     {"gc", (PyCFunction)runtime_gc, METH_NOARGS, "Runs garbage collection."},
     {"add_callable", (PyCFunction)runtime_add_callable, METH_VARARGS, "Wraps a Python callable."},
+	{"set_script_arguments",
+	 (PyCFunction)runtime_set_script_arguments,
+	  METH_VARARGS,
+	  "Passes along script arguments to QuickJS."
+	},
     {NULL} /* Sentinel */
 };
 

@@ -750,3 +750,19 @@ class StringAndBigIntRepresentations(unittest.TestCase):
         g = self.ctx.eval("(function(n) { return BigInt(n) + 1n; })")
         self.assertEqual(g(1), 2)
         self.assertEqual(self.ctx.eval("(function() { return 1n; })")(), 1)
+
+
+class TestScriptArgs(unittest.TestCase):
+    def setUp(self):
+        self.ctx = quickjs.Context()
+
+    def _check_args(self, result: str):
+        self.assertEqual(self.ctx.eval("JSON.stringify(globalThis.scriptArgs)"), result)
+
+    def test_passing_single_script_args(self) -> None:
+        self.ctx.set_script_arguments("--help")
+        self._check_args('["--help"]')
+
+    def test_passing_multiple_args(self) -> None:
+        self.ctx.set_script_arguments("--foo", 1, "--spam", 2)
+        self._check_args('["--foo",1,"--spam",2]')
