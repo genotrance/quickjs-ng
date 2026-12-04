@@ -784,6 +784,96 @@ static PyObject *runtime_add_callable(RuntimeData *self, PyObject *args) {
 }
 
 
+// _quickjs.Context.add_settings
+//
+// Initializes QuickJS with various additional features
+static PyObject* runtime_add_settings(
+    RuntimeData* self,
+    PyObject* args,
+    PyObject* kwargs
+){
+	int base_objects = 0;
+	int date = 0;
+	int intrinsic_eval = 0;
+	int regexp_compiler = 0;
+	int regexp = 0;
+	int json = 0;
+	int proxy = 0;
+	int map_set = 0;
+	int typed_arrays = 0;
+	int bigint = 0;
+	int weak_ref = 0;
+	int performance = 0;
+	int dom_exception = 0;
+	int promise = 0;
+
+	static char *kwlist[] = {
+		"base_objects", "date", "intrinsic_eval", "regexp_compiler", "regexp",
+        "json", "proxy", "map_set", "typed_arrays", "bigint", "weak_ref",
+        "performance", "dom_exception", "promise", NULL
+	};
+
+	if (PyArg_ParseTupleAndKeywords(args, kwargs, "|pppppppppppppp", kwlist,
+		base_objects, date, intrinsic_eval, regexp_compiler, regexp, json,
+		proxy, map_set, typed_arrays, bigint, weak_ref, performance, dom_exception,
+		promise) < 0){
+		return NULL;
+	}
+	JSContext* ctx = self->context;
+
+    #define CHECK_FOR_FAILURE(FN)             \
+        if (FN < 0){                          \
+            quickjs_exception_to_python(ctx); \
+            return NULL;                      \
+        }
+
+	if (base_objects){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicBaseObjects(ctx));
+	}
+    if (date){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicDate(ctx));
+	}
+    if (intrinsic_eval){
+        /* NOTE: This feature does not have a -1 to raise. */
+        JS_AddIntrinsicEval(ctx);
+	}
+    if (regexp){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicRegExp(ctx));
+	}
+    if (json){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicJSON(ctx));
+	}
+    if (proxy){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicProxy(ctx));
+	}
+    if (map_set){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicMapSet(ctx));
+	}
+    if (typed_arrays){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicTypedArrays(ctx));
+	}
+    if (promise){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicPromise(ctx));
+	}
+    if (bigint){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicBigInt(ctx));
+	}
+    if (weak_ref){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicWeakRef(ctx));
+	}
+    if (dom_exception){
+        CHECK_FOR_FAILURE(JS_AddIntrinsicDOMException(ctx));
+	}
+    if (performance){
+        /* This Feature does not have a -1. */
+        JS_AddPerformance(ctx);
+	}
+    Py_RETURN_NONE;
+
+    #undef CHECK_FOR_FAILURE
+}
+
+
 // _quickjs.Context.globalThis
 //
 // Global object of the JS context.
@@ -897,6 +987,9 @@ static PyMethodDef runtime_methods[] = {
     {"memory", (PyCFunction)runtime_memory, METH_NOARGS, "Returns the memory usage as a dict."},
     {"gc", (PyCFunction)runtime_gc, METH_NOARGS, "Runs garbage collection."},
     {"add_callable", (PyCFunction)runtime_add_callable, METH_VARARGS, "Wraps a Python callable."},
+    {"add_settings", (PyCFunction)runtime_add_settings, METH_VARARGS | METH_KEYWORDS,
+        "Adds extended enhancments and other capabilities, these cannot not be undone once commited to."
+    },
     {NULL} /* Sentinel */
 };
 

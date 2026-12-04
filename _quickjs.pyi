@@ -31,5 +31,22 @@ class Context:
     def memory(self) -> dict[str, Any]: ...
     def gc(self) -> None: ...
     def execute_pending_job(self) -> bool: ...
+    def add_settings(
+        self,
+        base_objects: bool = False,
+        date: bool = False,
+        intrinsic_eval: bool = False,
+        regexp_compiler: bool = False,
+        regexp: bool = False,
+        json: bool = False,
+        proxy: bool = False,
+        map_set: bool = False,
+        typed_arrays: bool = False,
+        bigint: bool = False,
+        weak_ref: bool = False,
+        performance: bool = False,
+        dom_exception: bool = False,
+        promise: bool = False,
+    ) -> None: ...
 
 def test() -> Any: ...
