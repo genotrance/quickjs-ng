@@ -23,7 +23,6 @@ typedef struct {
 	PyObject_HEAD
 	JSRuntime *runtime;
 	JSContext *context;
-	int has_std_helpers;
 	int has_time_limit;
 	clock_t time_limit;
 	// Used when releasing the GIL.
