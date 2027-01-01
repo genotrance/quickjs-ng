@@ -210,7 +210,7 @@ jobs:
           probe "x86_64 default"               linux/amd64 "$x86_64_image"
 
       - name: Build wheels
-        uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
+        uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
         env:
           CIBW_ARCHS: ${{ matrix.cibw_archs }}
           CIBW_CONTAINER_ENGINE: ${{ matrix.cibw_container_engine || 'docker' }}
